@@ -1,0 +1,17 @@
+COMMAND DOCS
+INFO SERVER
+COMMAND
+hset user1 name mehul age 20 add sector-6
+hget user1 name
+COMMAND DOCS
+INFO SERVER
+COMMAND
+hget user1 name
+hget user1 add
+hset user2 name behul
+COMMAND DOCS
+INFO SERVER
+COMMAND
+hget user1 name
+hgeet user2 name
+hget user2 name
