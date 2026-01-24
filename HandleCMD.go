@@ -26,6 +26,39 @@ func handleCommand(ctxCan context.Context, args []string) (string, error) {
 		switch cmd {
 		case "ping":
 			return "+PONG\r\n", nil
+		case "set":
+			if len(args) != 3 {
+				return "", fmt.Errorf("ERR wrong number of arguments for SET")
+			}
+			redis.Set(args[1], args[2])
+			return "+OK\r\n", nil
+
+		case "get":
+			if len(args) != 2 {
+				return "", fmt.Errorf("ERR wrong number of arguments for GET")
+			}
+			val, err := redis.Get(args[1])
+			if err != nil {
+				return "$-1\r\n", nil
+			}
+			return fmt.Sprintf("$%d\r\n%s\r\n", len(val), val), nil
+
+		case "hgetall":
+			if len(args) != 2 {
+				return "", fmt.Errorf("ERR wrong number of arguments for HGETALL")
+			}
+			res, err := redis.HGetAll(args[1])
+			if err != nil {
+				return "*0\r\n", nil
+			}
+			var builder strings.Builder
+			builder.WriteString(fmt.Sprintf("*%d\r\n", len(res)*2))
+			for k, v := range res {
+				builder.WriteString(fmt.Sprintf("$%d\r\n%s\r\n", len(k), k))
+				builder.WriteString(fmt.Sprintf("$%d\r\n%s\r\n", len(v), v))
+			}
+			return builder.String(), nil
+
 		case "hget":
 			if len(args) != 3 {
 				return "", fmt.Errorf("ERR wrong number of arguments for HGET")

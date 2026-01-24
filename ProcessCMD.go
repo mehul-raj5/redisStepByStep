@@ -8,13 +8,56 @@ import (
 
 // add mutex
 type Store struct {
-	mu      sync.Mutex
-	Data    map[string]map[string]string
-	expires map[string]int64
+	mu         sync.Mutex
+	Data       map[string]map[string]string
+	SimpleData map[string]string
+	expires    map[string]int64
 }
 
 var redisNil = fmt.Errorf("redis: nil")
 var redis Store
+
+func (redis *Store) Set(key string, value string) {
+	redis.mu.Lock()
+	defer redis.mu.Unlock()
+
+	redis.expired(key)
+
+	if redis.SimpleData == nil {
+		redis.SimpleData = make(map[string]string)
+	}
+	redis.SimpleData[key] = value
+}
+
+func (redis *Store) Get(key string) (string, error) {
+	redis.mu.Lock()
+	defer redis.mu.Unlock()
+
+	if redis.expired(key) {
+		return "", redisNil
+	}
+
+	val, exists := redis.SimpleData[key]
+	if !exists {
+		return "", redisNil
+	}
+	return val, nil
+}
+
+func (redis *Store) HGetAll(key string) (map[string]string, error) {
+	redis.mu.Lock()
+	defer redis.mu.Unlock()
+
+	if redis.expired(key) {
+		return nil, redisNil
+	}
+
+	val, exists := redis.Data[key]
+	if !exists {
+		return nil, redisNil
+	}
+	return val, nil
+}
 
 func (redis *Store) HSet(key string, fields ...any) (int, error) {
 	redis.mu.Lock()
@@ -81,6 +124,7 @@ func (redis *Store) expired(key string) bool {
 	if time.Now().UnixMilli() >= expiry {
 		delete(redis.expires, key)
 		delete(redis.Data, key)
+		delete(redis.SimpleData, key)
 		return true
 	}
 	return false
@@ -95,17 +139,19 @@ func (redis *Store) KeyExists(key string) bool {
 	if redis.expired(key) {
 		return false
 	}
-	
-	_, exists := redis.Data[key]
-	return exists
+
+	_, existsData := redis.Data[key]
+	_, existsSimple := redis.SimpleData[key]
+	return existsData || existsSimple
 }
 
 // DeleteKey deletes a key from the database
 func (redis *Store) DeleteKey(key string) {
 	redis.mu.Lock()
 	defer redis.mu.Unlock()
-	
+
 	delete(redis.Data, key)
+	delete(redis.SimpleData, key)
 	delete(redis.expires, key)
 }
 
