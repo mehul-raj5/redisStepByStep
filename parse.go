@@ -22,7 +22,6 @@ func readRESP(reader *bufio.Reader) ([]string, error) {
 
 	args := make([]string, count)
 	for i := 0; i < count; i++ {
-		// Read bulk string length
 		line, err := reader.ReadString('\n')
 		if err != nil {
 			return nil, err
@@ -35,7 +34,6 @@ func readRESP(reader *bufio.Reader) ([]string, error) {
 			return nil, err
 		}
 
-		// Read bulk string data
 		data := make([]byte, length)
 		_, err = io.ReadFull(reader, data)
 		if err != nil {
@@ -43,7 +41,6 @@ func readRESP(reader *bufio.Reader) ([]string, error) {
 		}
 		args[i] = string(data)
 
-		// Read trailing \r\n
 		_, err = reader.ReadString('\n')
 		if err != nil {
 			return nil, err

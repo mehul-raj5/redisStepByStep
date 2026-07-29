@@ -15,3 +15,42 @@ COMMAND
 hget user1 name
 hgeet user2 name
 hget user2 name
+COMMAND DOCS
+INFO SERVER
+COMMAND
+get user1
+set user1 mehul
+get user1
+hset user1 name mehul age 20 add sector6
+hget user1 nake
+hget user1 name
+hgetall user1
+delete user1
+ping
+pong
+ping
+ping
+ping
+COMMAND DOCS
+INFO SERVER
+COMMAND
+hset user1 name mehul age 20 add sector6
+hgetall user1
+COMMAND DOCS
+INFO SERVER
+COMMAND
+hset user1 name mehul age 20 add sector6
+hget user1 name
+hset user1 mehul
+hget user1 age
+hgetall user1
+set name mehul
+get name
+expires name 10
+COMMAND DOCS
+INFO SERVER
+COMMAND
+lpush user1 name
+lpop user1 2
+lpop user1
+lpop user1

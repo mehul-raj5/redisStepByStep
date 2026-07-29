@@ -3,12 +3,27 @@ package main
 import (
 	"context"
 	"fmt"
+	"strconv"
 	"strings"
 	"time"
 )
 
+func formatListResponse(arr []string) string {
+	if len(arr) == 0 {
+		return "*0\r\n"
+	}
+	if len(arr) == 1 {
+		return fmt.Sprintf("$%d\r\n%s\r\n", len(arr[0]), arr[0])
+	}
+	var b strings.Builder
+	b.WriteString(fmt.Sprintf("*%d\r\n", len(arr)))
+	for _, s := range arr {
+		b.WriteString(fmt.Sprintf("$%d\r\n%s\r\n", len(s), s))
+	}
+	return b.String()
+}
+
 func handleCommand(ctxCan context.Context, args []string) (string, error) {
-	// Persist the command (but don't re-persist during history replay).
 	if ctxCan.Value(replayCtxKey{}) != true {
 		enqueueCmdHistory(args)
 	}
@@ -92,6 +107,61 @@ func handleCommand(ctxCan context.Context, args []string) (string, error) {
 				return ":1\r\n", nil
 			}
 			return ":0\r\n", nil
+
+		case "lpush":
+			if len(args) != 3 {
+				return "", fmt.Errorf("ERR wrong number of arguments for LPUSH")
+			}
+			n, err := redis.LPush(args[1], args[2])
+			if err != nil {
+				return "", err
+			}
+			return fmt.Sprintf(":%d\r\n", n), nil
+
+		case "rpush":
+			if len(args) != 3 {
+				return "", fmt.Errorf("ERR wrong number of arguments for RPUSH")
+			}
+			n, err := redis.RPush(args[1], args[2])
+			if err != nil {
+				return "", err
+			}
+			return fmt.Sprintf(":%d\r\n", n), nil
+		case "lpop":
+			if len(args) < 2 || len(args) > 3 {
+				return "", fmt.Errorf("ERR wrong number of arguments for LPOP")
+			}
+			count := 1
+			if len(args) == 3 {
+				var err error
+				count, err = strconv.Atoi(args[2])
+				if err != nil || count < 0 {
+					return "", fmt.Errorf("ERR value is not an integer or out of range")
+				}
+			}
+			arr, err := redis.LPop(args[1], count)
+			if err != nil {
+				return "", err
+			}
+			return formatListResponse(arr), nil
+
+		case "rpop":
+			if len(args) < 2 || len(args) > 3 {
+				return "", fmt.Errorf("ERR wrong number of arguments for RPOP")
+			}
+			count := 1
+			if len(args) == 3 {
+				var err error
+				count, err = strconv.Atoi(args[2])
+				if err != nil || count < 0 {
+					return "", fmt.Errorf("ERR value is not an integer or out of range")
+				}
+			}
+			arr, err := redis.RPop(args[1], count)
+			if err != nil {
+				return "", err
+			}
+			return formatListResponse(arr), nil
 
 		default:
 			return "", fmt.Errorf("ERR unknown command")
